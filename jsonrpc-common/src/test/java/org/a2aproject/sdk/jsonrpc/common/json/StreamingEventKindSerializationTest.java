@@ -37,7 +37,7 @@ class StreamingEventKindSerializationTest {
                 .build();
 
         // Serialize as StreamingEventKind
-        String json = JsonUtil.toJson((StreamingEventKind) task);
+        String json = JsonUtil.toJson(task, StreamingEventKind.class);
 
         // Verify JSON contains task wrapper, not "kind" field
         assertNotNull(json);
@@ -69,7 +69,7 @@ class StreamingEventKindSerializationTest {
                 .build();
 
         // Serialize as StreamingEventKind
-        String json = JsonUtil.toJson((StreamingEventKind) message);
+        String json = JsonUtil.toJson(message, StreamingEventKind.class);
 
         // Verify JSON contains message wrapper, not "kind" field
         assertNotNull(json);
@@ -100,7 +100,7 @@ class StreamingEventKindSerializationTest {
                 .build();
 
         // Serialize as StreamingEventKind
-        String json = JsonUtil.toJson((StreamingEventKind) statusEvent);
+        String json = JsonUtil.toJson(statusEvent, StreamingEventKind.class);
 
         // Verify JSON contains statusUpdate wrapper, not "kind" field
         assertNotNull(json);
@@ -137,7 +137,7 @@ class StreamingEventKindSerializationTest {
                 .build();
 
         // Serialize as StreamingEventKind
-        String json = JsonUtil.toJson((StreamingEventKind) artifactEvent);
+        String json = JsonUtil.toJson(artifactEvent, StreamingEventKind.class);
 
         // Verify JSON contains artifactUpdate wrapper, not "kind" field
         assertNotNull(json);
@@ -258,5 +258,52 @@ class StreamingEventKindSerializationTest {
         TaskArtifactUpdateEvent event = (TaskArtifactUpdateEvent) deserialized;
         assertEquals("task-artifact-unwrapped", event.taskId());
         assertEquals("artifact-unwrapped", event.artifact().artifactId());
+    }
+
+    @Test
+    void testTaskSerializedDirectlyHasNoWrapper() throws JsonProcessingException {
+        Task task = Task.builder()
+                .id("task-direct")
+                .contextId("context-direct")
+                .status(new TaskStatus(TaskState.TASK_STATE_COMPLETED))
+                .build();
+
+        // Serialize as Task (not as StreamingEventKind)
+        String json = JsonUtil.toJson(task);
+
+        // Should NOT have the "task" wrapper — fields should be at the top level
+        assertNotNull(json);
+        assertFalse(json.contains("\"task\""), "Task serialized directly should not have streaming wrapper");
+        assertTrue(json.contains("\"id\":\"task-direct\""));
+        assertTrue(json.contains("\"contextId\":\"context-direct\""));
+        assertTrue(json.contains("\"state\":\"TASK_STATE_COMPLETED\""));
+    }
+
+    @Test
+    void testListTasksResultSerializesTasksWithoutWrapper() throws JsonProcessingException {
+        Task task1 = Task.builder()
+                .id("task-1")
+                .contextId("context-1")
+                .status(new TaskStatus(TaskState.TASK_STATE_COMPLETED))
+                .build();
+        Task task2 = Task.builder()
+                .id("task-2")
+                .contextId("context-2")
+                .status(new TaskStatus(TaskState.TASK_STATE_WORKING))
+                .build();
+
+        org.a2aproject.sdk.jsonrpc.common.wrappers.ListTasksResult result =
+                new org.a2aproject.sdk.jsonrpc.common.wrappers.ListTasksResult(List.of(task1, task2));
+
+        String json = JsonUtil.toJson(result);
+
+        // Tasks in the list should NOT be wrapped with {"task": {...}}
+        assertNotNull(json);
+        assertFalse(json.matches(".*\"tasks\"\\s*:\\s*\\[\\s*\\{\\s*\"task\".*"),
+                "Tasks in ListTasksResult should not have streaming wrapper");
+        assertTrue(json.contains("\"id\":\"task-1\""));
+        assertTrue(json.contains("\"id\":\"task-2\""));
+        assertTrue(json.contains("\"contextId\":\"context-1\""));
+        assertTrue(json.contains("\"contextId\":\"context-2\""));
     }
 }

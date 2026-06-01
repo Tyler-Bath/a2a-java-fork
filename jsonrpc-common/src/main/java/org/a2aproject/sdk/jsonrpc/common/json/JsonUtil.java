@@ -92,7 +92,7 @@ public class JsonUtil {
      */
     public static final Gson OBJECT_MAPPER = createBaseGsonBuilder()
             .registerTypeHierarchyAdapter(Part.class, new PartTypeAdapter())
-            .registerTypeHierarchyAdapter(StreamingEventKind.class, new StreamingEventKindTypeAdapter())
+            .registerTypeAdapter(StreamingEventKind.class, new StreamingEventKindTypeAdapter())
             .registerTypeHierarchyAdapter(SecurityScheme.class, new SecuritySchemeTypeAdapter())
             .create();
 
@@ -143,6 +143,26 @@ public class JsonUtil {
     public static String toJson(Object data) throws JsonProcessingException {
         try {
             return OBJECT_MAPPER.toJson(data);
+        } catch (JsonSyntaxException e) {
+            throw new JsonProcessingException("Failed to generate JSON", e);
+        }
+    }
+
+    /**
+     * Serializes an object to JSON using the specified type for adapter resolution.
+     * <p>
+     * Use this method when the runtime type differs from the desired serialization type.
+     * For example, to serialize a {@link org.a2aproject.sdk.spec.Task} with the streaming
+     * event wrapper, pass {@code StreamingEventKind.class} as the type.
+     *
+     * @param data the object to serialize
+     * @param type the type to use for adapter resolution
+     * @return JSON string representation of the object
+     * @throws JsonProcessingException if conversion fails
+     */
+    public static String toJson(Object data, java.lang.reflect.Type type) throws JsonProcessingException {
+        try {
+            return OBJECT_MAPPER.toJson(data, type);
         } catch (JsonSyntaxException e) {
             throw new JsonProcessingException("Failed to generate JSON", e);
         }
